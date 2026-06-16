@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Insights</title>
+    <!-- Google Fonts: Outfit for sleek modern UI, Inter for body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="ambient-glow"></div>
+    
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="currentColor" d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.785 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.21l8.2-1.192L12 .587z" />
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Insights</span>
+                </div>
+            </div>
+            
+            <button id="refresh-btn" class="btn btn-primary" aria-label="Refresh release notes">
+                <svg id="refresh-icon" class="icon" viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l.73-.73" />
+                </svg>
+                <span>Refresh Feed</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <div class="search-filter-section">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18">
+                    <circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, external tables)...">
+            </div>
+            
+            <div class="filter-tabs" id="filter-tabs">
+                <button class="filter-tab active" data-type="all">All Updates</button>
+                <button class="filter-tab" data-type="feature">Features</button>
+                <button class="filter-tab" data-type="breaking">Breaking</button>
+                <button class="filter-tab" data-type="announcement">Announcements</button>
+                <button class="filter-tab" data-type="change-issue">Changes & Issues</button>
+            </div>
+        </div>
+
+        <!-- Notification Banner when items are selected -->
+        <div id="selection-banner" class="selection-banner">
+            <div class="banner-content">
+                <span id="selection-count">0 updates selected</span>
+                <div class="banner-actions">
+                    <button id="clear-selection-btn" class="btn btn-secondary btn-sm">Clear</button>
+                    <button id="tweet-selection-btn" class="btn btn-tweet btn-sm">
+                        <svg class="x-logo" viewBox="0 0 24 24" width="14" height="14">
+                            <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                        Compose Tweet
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Feed Container -->
+        <div id="updates-feed" class="updates-feed">
+            <!-- Skeleton cards will render here dynamically on load -->
+        </div>
+    </main>
+
+    <!-- Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal-container glass">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <svg class="x-logo-header" viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post to X</span>
+                </div>
+                <button id="close-modal-btn" class="close-btn" aria-label="Close modal">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="user-avatar-meta">
+                    <div class="mock-avatar">BQ</div>
+                    <div class="user-meta">
+                        <span class="user-name">BigQuery News Hub</span>
+                        <span class="user-handle">@BigQueryRelease</span>
+                    </div>
+                </div>
+                
+                <div class="composer-container">
+                    <textarea id="tweet-textarea" maxlength="280" placeholder="What's happening in BigQuery?"></textarea>
+                </div>
+                
+                <div class="modal-footer">
+                    <div class="composer-controls">
+                        <!-- Character Counter circular progress ring -->
+                        <div class="char-counter-container">
+                            <svg class="progress-ring" width="30" height="30">
+                                <circle class="progress-ring-bg" stroke="#1d2736" stroke-width="2.5" fill="transparent" r="11" cx="15" cy="15"/>
+                                <circle id="progress-ring-bar" class="progress-ring-bar" stroke="#1d9bf0" stroke-width="2.5" fill="transparent" r="11" cx="15" cy="15"/>
+                            </svg>
+                            <span id="char-count" class="char-count">280</span>
+                        </div>
+                    </div>
+                    
+                    <div class="composer-actions">
+                        <button id="simulate-tweet-btn" class="btn btn-secondary">Simulate Post</button>
+                        <button id="real-tweet-btn" class="btn btn-tweet-action">
+                            Post to X
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="toast-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 6L9 17l-5-5" />
+            </svg>
+        </div>
+        <div class="toast-text">Tweet posted successfully! (Simulation)</div>
+    </div>
+</body>
+</html>
